@@ -112,6 +112,8 @@ enum Help {
 
         HelpTopic(id: "settings", title: "Settings and Updates", symbol: "gearshape", blocks: [
             .text("Settings › General has the appearance (System, Light or Dark), opening at login, asking before quitting, and whether JumpFolder shows in the Dock, the menu bar, both or neither. With neither, open JumpFolder again from Applications or Spotlight to get to Settings."),
+            .heading("HabitLens"),
+            .text("JumpFolder counts how many times a day it takes a dialog to a folder, for the HabitLens heat-map widget on iPhone and Mac. Only the number per day goes to your iCloud, never which folders. Turn off \"Show in HabitLens on iPhone\" in Settings › General to stop it."),
             .heading("Sync"),
             .text("Turn on \"Sync settings with your other Macs\" to keep JumpFolder's settings, favorites, excluded apps and shortcuts the same on every Mac signed in to your iCloud account. They travel through your iCloud Drive. Recent folders stay on each Mac."),
             .heading("Updates"),

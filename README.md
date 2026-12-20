@@ -34,6 +34,7 @@ Requires macOS 26 or later. Free.
 - **No Go to Folder flash.** JumpFolder moves the dialog by opening folders in its own list, so no sheet pops up and closes.
 - **Works with your other apps.** `jumpfolder://` links for scripts and Shortcuts, buttons in ToolHUD, and its shortcuts listed in ShortcutsLens.
 - **A command line for scripts and AI agents.** `jumpfolder` shows the dialog in front, takes it to a folder, and lists or changes recent folders, favorites and settings in the running app (`jumpfolder mcp` for MCP apps).
+- **Your jumps in HabitLens.** The HabitLens widget for iPhone and Mac can show how many folder jumps you make each day. Only the number goes to your iCloud, never which folders. Turn it off in Settings › General.
 - **Settings sync.** Favorites, per-app settings, shortcuts and options follow you to your other Macs through iCloud Drive. Recent folders stay on each Mac.
 - **Help built in.** ⌘? or the ? button in Settings.
 

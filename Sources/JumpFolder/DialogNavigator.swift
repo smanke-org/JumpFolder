@@ -33,7 +33,10 @@ enum DialogNavigator {
         Task { @MainActor in
             let ok = await run(path, in: dialog)
             busy = false
-            if ok { DialogWatcher.shared.didNavigate(to: path) } else { NSSound.beep() }
+            if ok {
+                DialogWatcher.shared.didNavigate(to: path)
+                JumpCounts.recordJump()
+            } else { NSSound.beep() }
             Diagnostics.note(ok ? "went to \(path)" : "couldn't go to \(path)")
             done?(ok)
         }

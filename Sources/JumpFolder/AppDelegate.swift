@@ -64,6 +64,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // `jumpfolder` and the MCP server talk to the app through this.
         AgentSocket.listen { AgentRouter.handle($0) }
         listenForDebugCommands()
+        // HabitLens (the iPhone and Mac heatmap widget) shows jumps per day.
+        HabitPublisher.defaults = AppSettings.store
+        HabitPublisher.shared.start(app: "jumpFolder") { JumpCounts.perDay() }
         EdgePanel.shared.start()
         HoverHint.shared.start()
         DialogWatcher.shared.start()

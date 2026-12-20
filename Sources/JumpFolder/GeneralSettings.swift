@@ -5,6 +5,7 @@ struct GeneralSettings: View {
     @Bindable var hub = MenuHub.shared
     let launchAtLogin: LaunchAtLogin
     @State private var trusted = AX.isTrusted
+    @State private var habitLensOn = HabitPublisher.shared.isEnabled
 
     var body: some View {
         Form {
@@ -43,6 +44,13 @@ struct GeneralSettings: View {
                     .help("ToolHUD shows this menu as a submenu of its own, and JumpFolder’s icon leaves the menu bar until ToolHUD quits.")
                 if !settings.showInDock && !settings.showInMenuBar {
                     Caption(AppPresence.hiddenEverywhereNote(appName: "JumpFolder", settingsName: "Settings"))
+                }
+            }
+            if HabitPublisher.isProvisioned {
+                Section {
+                    Toggle("Show in HabitLens on iPhone", isOn: $habitLensOn)
+                        .onChange(of: habitLensOn) { _, on in HabitPublisher.shared.isEnabled = on }
+                    Caption("Sends how many folder jumps you make each day to your iCloud for the HabitLens widget. Never which folders.")
                 }
             }
             SyncUpdateSections()
