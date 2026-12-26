@@ -39,9 +39,11 @@ Requires macOS 26 or later. Free.
 - **Settings sync.** Favorites, per-app settings, shortcuts and options follow you to your other Macs through iCloud Drive. Recent folders stay on each Mac.
 - **Help built in.** ⌘? or the ? button in Settings.
 
-<p align="center"><img src="docs/images/jumpfolder-save-favorites.jpg" width="760" alt="A TextEdit Save dialog with the Favorites menu open above it: four favorite folders, Add Final to Favorites and Edit Favorites"></p>
+<p align="center"><img src="docs/images/jumpfolder-save-favorites.jpg" width="760" alt="A TextEdit Save dialog with the Favorites menu open above it: TextEdit's own favorites first, then the ones for all apps, and adding the Final folder to either list"></p>
 
-<p align="center"><img src="docs/images/jumpfolder-settings-dialogs.png" width="420" alt="Settings › Dialogs: clicking and highlighting Finder windows, the bars above and below dialogs, and per-app settings"> <img src="docs/images/jumpfolder-settings-folders.png" width="420" alt="Settings › Folders: favorite folders and how many recent folders to remember"></p>
+<p align="center"><img src="docs/images/jumpfolder-finder-button.jpg" width="760" alt="The JumpFolder star in a Finder window's toolbar with its menu open: Finder's own favorites, the ones for all apps, Recent Folders, Add Spring Catalog to Finder Favorites and Edit Favorites"></p>
+
+<p align="center"><img src="docs/images/jumpfolder-settings-dialogs.png" width="420" alt="Settings › Dialogs: clicking and highlighting Finder windows, the bars above and below dialogs, and per-app settings"> <img src="docs/images/jumpfolder-settings-folders.png" width="420" alt="Settings › Folders: the favorites for Finder, the Finder toolbar button and how many recent folders to remember"></p>
 
 <p align="center"><sub>Every folder and file in these pictures is a made-up sample.</sub></p>
 
