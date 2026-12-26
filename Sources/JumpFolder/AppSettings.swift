@@ -44,6 +44,7 @@ final class AppSettings {
         static let breadcrumb = "breadcrumb"
         static let appSources = "appSources"
         static let favorites = "favorites"
+        static let appFavorites = "appFavorites"
         static let excludedApps = "excludedApps"
         static let recentsLimit = "recentsLimit"
         static let history = "folderHistory"
@@ -147,8 +148,44 @@ final class AppSettings {
         didSet { defaults.set(edgeLabels, forKey: Key.edgeLabels) }
     }
 
+    /// The All Apps list, shown in every app's dialogs.
     var favorites: [Favorite] {
         didSet { if let data = try? JSONEncoder().encode(favorites) { defaults.set(data, forKey: Key.favorites) } }
+    }
+
+    /// Favorites that belong to one app (bundle id → list). Finder's are for its toolbar button.
+    var appFavorites: [String: [Favorite]] {
+        didSet { if let data = try? JSONEncoder().encode(appFavorites) { defaults.set(data, forKey: Key.appFavorites) } }
+    }
+
+    /// The list Settings › Folders shows: an app's bundle id, or nil for All Apps. Not saved.
+    var editedFavoritesApp: String?
+
+    /// One favorites list: an app's own, or All Apps for nil.
+    func favoriteList(_ app: String?) -> [Favorite] {
+        guard let app else { return favorites }
+        return appFavorites[app] ?? []
+    }
+
+    func setFavoriteList(_ list: [Favorite], for app: String?) {
+        guard let app else { return favorites = list }
+        appFavorites[app] = list.isEmpty ? nil : list
+    }
+
+    @discardableResult
+    func addFavorite(_ path: String, to app: String?) -> Bool {
+        var list = favoriteList(app)
+        guard Favorites.add(path, to: &list) else { return false }
+        setFavoriteList(list, for: app)
+        return true
+    }
+
+    func moveFavorite(_ path: String, from: String?, to: String?) {
+        guard from != to else { return }
+        var source = favoriteList(from), destination = favoriteList(to)
+        Favorites.move(path, from: &source, to: &destination)
+        setFavoriteList(destination, for: to)
+        setFavoriteList(source, for: from)
     }
 
     /// Bundle ids of apps whose dialogs JumpFolder leaves alone.
@@ -193,6 +230,7 @@ final class AppSettings {
         edgeSide = defaults.string(forKey: Key.edgeSide).flatMap(EdgeSide.init(rawValue:)) ?? .automatic
         edgeLabels = defaults.object(forKey: Key.edgeLabels) as? Bool ?? true
         favorites = Self.loadFavorites(from: defaults)
+        appFavorites = Self.loadAppFavorites(from: defaults)
         excludedApps = defaults.stringArray(forKey: Key.excludedApps) ?? []
         recentsLimit = defaults.object(forKey: Key.recentsLimit) as? Int ?? FolderHistory.defaultLimit
         history = defaults.data(forKey: Key.history).flatMap { try? JSONDecoder().decode(FolderHistory.self, from: $0) } ?? FolderHistory()
@@ -242,8 +280,15 @@ final class AppSettings {
         edgeSide = defaults.string(forKey: Key.edgeSide).flatMap(EdgeSide.init(rawValue:)) ?? .automatic
         edgeLabels = defaults.object(forKey: Key.edgeLabels) as? Bool ?? true
         favorites = Self.loadFavorites(from: defaults)
+        appFavorites = Self.loadAppFavorites(from: defaults)
         excludedApps = defaults.stringArray(forKey: Key.excludedApps) ?? []
         recentsLimit = defaults.object(forKey: Key.recentsLimit) as? Int ?? FolderHistory.defaultLimit
+    }
+
+    private static func loadAppFavorites(from defaults: UserDefaults) -> [String: [Favorite]] {
+        guard let data = defaults.data(forKey: Key.appFavorites), !data.isEmpty,
+              let lists = try? JSONDecoder().decode([String: [Favorite]].self, from: data) else { return [:] }
+        return lists
     }
 
     private static func loadFavorites(from defaults: UserDefaults) -> [Favorite] {

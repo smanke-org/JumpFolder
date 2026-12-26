@@ -158,6 +158,21 @@ public enum Favorites {
         list.append(Favorite(path: path))
         return true
     }
+
+    /// An app's own favorites, then the All Apps ones it doesn't have itself, so a folder in
+    /// both lists shows once, in the app's section.
+    public static func sections(own: [Favorite], all: [Favorite]) -> (own: [Favorite], all: [Favorite]) {
+        let paths = Set(own.map(\.path))
+        return (own, all.filter { !paths.contains($0.path) })
+    }
+
+    /// Moves a favorite between two lists, keeping its name. Already in the other list: it only
+    /// leaves this one.
+    public static func move(_ path: String, from: inout [Favorite], to: inout [Favorite]) {
+        guard let index = from.firstIndex(where: { $0.path == path }) else { return }
+        let favorite = from.remove(at: index)
+        if !to.contains(where: { $0.path == path }) { to.append(favorite) }
+    }
 }
 
 public enum FolderPath {

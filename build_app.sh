@@ -8,6 +8,9 @@ set -euo pipefail
 
 APP_NAME="JumpFolder"
 BUNDLE_ID="com.smanke.JumpFolder"
+# The button in Finder's toolbar (a Finder Sync extension).
+EXT_NAME="JumpFolderFinder"
+EXT_ID="$BUNDLE_ID.FinderButton"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 IDENTITY="${1:-}"
 BUILD="$ROOT/.build/app"
@@ -19,17 +22,19 @@ SWIFT_ARGS=(-c release --arch arm64 --arch x86_64)
 # bundle. Delete the product first and require the build to write it again, so whatever
 # is packaged is provably from this build.
 BIN_DIR="$(swift build "${SWIFT_ARGS[@]}" --show-bin-path)"
-rm -f "$BIN_DIR/$APP_NAME"
+rm -f "$BIN_DIR/$APP_NAME" "$BIN_DIR/$EXT_NAME"
 MARKER="$(mktemp)"
 trap 'rm -f "$MARKER"' EXIT
 sleep 1
 
 echo "==> Building universal binary"
 swift build "${SWIFT_ARGS[@]}"
-if [ ! -x "$BIN_DIR/$APP_NAME" ] || [ ! "$BIN_DIR/$APP_NAME" -nt "$MARKER" ]; then
-  echo "The build did not produce a fresh $BIN_DIR/$APP_NAME — refusing to package." >&2
-  exit 1
-fi
+for product in "$APP_NAME" "$EXT_NAME"; do
+  if [ ! -x "$BIN_DIR/$product" ] || [ ! "$BIN_DIR/$product" -nt "$MARKER" ]; then
+    echo "The build did not produce a fresh $BIN_DIR/$product — refusing to package." >&2
+    exit 1
+  fi
+done
 echo "    using $BIN_DIR"
 
 echo "==> Assembling bundle"
@@ -40,6 +45,14 @@ cmp -s "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME" || { echo "Bundled b
 cp "$ROOT/Resources/Info.plist" "$APP/Contents/Info.plist"
 [ -f "$ROOT/Resources/AppIcon.icns" ] && cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist")
+
+APPEX="$APP/Contents/PlugIns/$EXT_NAME.appex"
+mkdir -p "$APPEX/Contents/MacOS"
+cp "$BIN_DIR/$EXT_NAME" "$APPEX/Contents/MacOS/$EXT_NAME"
+cp "$ROOT/Resources/FinderButton-Info.plist" "$APPEX/Contents/Info.plist"
+# macOS wants the extension's version to match the app's.
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" \
+  -c "Set :CFBundleVersion $(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Contents/Info.plist")" "$APPEX/Contents/Info.plist"
 
 echo "==> Resolving signing identity"
 if [ -z "$IDENTITY" ]; then
@@ -89,6 +102,11 @@ fi
 echo "==> Signing"
 # Keep the .entitlements file free of XML comments: plutil accepts them, but codesign's
 # AMFI parser rejects the file.
+codesign --force --options runtime --timestamp \
+  --identifier "$EXT_ID" \
+  --entitlements "$ROOT/Resources/FinderButton.entitlements" \
+  --sign "$IDENTITY" \
+  "$APPEX"
 codesign --force --options runtime --timestamp \
   --identifier "$BUNDLE_ID" \
   --entitlements "$SIGN_ENTITLEMENTS" \

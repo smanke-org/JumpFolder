@@ -13,10 +13,20 @@ enum FolderMenus {
         }
         @MainActor @objc func clearRecents() { AppSettings.shared.history.clear() }
         @MainActor @objc func addFavorite(_ item: NSMenuItem) {
-            guard let path = item.representedObject as? String else { return }
-            Favorites.add(path, to: &AppSettings.shared.favorites)
+            guard let new = item.representedObject as? NewFavorite else { return }
+            AppSettings.shared.addFavorite(new.folder, to: new.app)
+            DialogWatcher.shared.settingsChanged()
         }
-        @MainActor @objc func editFavorites() { SettingsWindow.shared.show(tab: "Folders") }
+        @MainActor @objc func editFavorites(_ item: NSMenuItem) {
+            AppSettings.shared.editedFavoritesApp = item.representedObject as? String
+            SettingsWindow.shared.show(tab: "Folders")
+        }
+    }
+
+    /// A folder to add, and the app whose list gets it (nil: All Apps).
+    private struct NewFavorite {
+        let folder: String
+        let app: String?
     }
 
     private static let target = Target()
@@ -97,7 +107,7 @@ enum FolderMenus {
     static func sourceMenu(_ source: BarSource) -> NSMenu {
         let app = DialogWatcher.shared.dialog
         switch source {
-        case .favorites: return favoritesMenu(currentFolder: DialogWatcher.shared.currentFolder)
+        case .favorites: return favoritesMenu(for: app, currentFolder: DialogWatcher.shared.currentFolder)
         case .recent: return recentsMenu(for: app)
         case .mostUsed:
             let menu = NSMenu(title: "Most Used Folders")
@@ -110,27 +120,63 @@ enum FolderMenus {
         }
     }
 
-    static func favoritesMenu(currentFolder: String?) -> NSMenu {
+    /// Favorite folders: the app's own first, then All Apps. Without an app (the menu bar
+    /// menu), All Apps and then a submenu for each app that has its own.
+    static func favoritesMenu(for app: FileDialog?, currentFolder: String?) -> NSMenu {
         let menu = NSMenu(title: "Favorite Folders")
         menu.autoenablesItems = false
-        let favorites = AppSettings.shared.favorites
-        if favorites.isEmpty { menu.addItem(note("No favorites yet")) }
-        for favorite in favorites {
-            let item = folderItem(favorite.path, title: favorite.displayName)
-            item.isEnabled = exists(favorite.path)
-            menu.addItem(item)
+        let settings = AppSettings.shared
+        let own = app?.bundleID.map { settings.favoriteList($0) } ?? []
+        let lists = Favorites.sections(own: own, all: settings.favorites)
+        if let app, !lists.own.isEmpty {
+            menu.addItem(note("In \(app.appName)"))
+            lists.own.forEach { menu.addItem(favoriteItem($0)) }
+            if !lists.all.isEmpty {
+                menu.addItem(.separator())
+                menu.addItem(note("All Apps"))
+            }
         }
+        lists.all.forEach { menu.addItem(favoriteItem($0)) }
+        if app == nil, !settings.appFavorites.isEmpty {
+            if !lists.all.isEmpty { menu.addItem(.separator()) }
+            for id in AppLabel.sorted(settings.appFavorites.keys) {
+                let submenu = NSMenu(title: AppLabel.name(for: id))
+                submenu.autoenablesItems = false
+                settings.favoriteList(id).forEach { submenu.addItem(favoriteItem($0)) }
+                let item = menu.addItem(withTitle: submenu.title, action: nil, keyEquivalent: "")
+                item.submenu = submenu
+            }
+        }
+        if menu.items.isEmpty { menu.addItem(note("No favorites yet")) }
         menu.addItem(.separator())
-        if let folder = currentFolder, !favorites.contains(where: { $0.path == folder }) {
-            let add = menu.addItem(withTitle: "Add “\(FileManager.default.displayName(atPath: folder))” to Favorites",
-                                   action: #selector(Target.addFavorite(_:)), keyEquivalent: "")
-            add.target = target
-            add.representedObject = folder
-            add.showIcon("star.badge.plus")
+        if let folder = currentFolder {
+            let name = FileManager.default.displayName(atPath: folder)
+            if let app, let id = app.bundleID, !own.contains(where: { $0.path == folder }) {
+                menu.addItem(addItem("Add “\(name)” to \(app.appName) Favorites", folder: folder, app: id))
+            }
+            if !settings.favorites.contains(where: { $0.path == folder }) {
+                menu.addItem(addItem("Add “\(name)” to All Apps Favorites", folder: folder, app: nil))
+            }
         }
-        let edit = menu.addItem(withTitle: "Edit Favorites…", action: #selector(Target.editFavorites), keyEquivalent: "")
+        let edit = menu.addItem(withTitle: "Edit Favorites…", action: #selector(Target.editFavorites(_:)), keyEquivalent: "")
         edit.target = target
+        // The list the menu showed first.
+        edit.representedObject = own.isEmpty ? nil : app?.bundleID
         return menu
+    }
+
+    private static func favoriteItem(_ favorite: Favorite) -> NSMenuItem {
+        let item = folderItem(favorite.path, title: favorite.displayName)
+        item.isEnabled = exists(favorite.path)
+        return item
+    }
+
+    private static func addItem(_ title: String, folder: String, app: String?) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: #selector(Target.addFavorite(_:)), keyEquivalent: "")
+        item.target = target
+        item.representedObject = NewFavorite(folder: folder, app: app)
+        item.showIcon("star.badge.plus")
+        return item
     }
 
     /// Finder's open windows, front to back. Asks Finder first, so it calls back.

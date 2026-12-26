@@ -59,6 +59,15 @@ enum Snapshot {
         lines.append("unresolved tokens: \(unresolved.isEmpty ? "none" : unresolved.joined(separator: ", "))")
         lines.append("help menu: " + (NSApp.helpMenu?.items.map { "\($0.title) ⌘\($0.keyEquivalent)" }.joined(separator: ", ") ?? "none"))
         lines.append("app menu: " + (NSApp.mainMenu?.items.first?.submenu?.items.map { $0.isSeparatorItem ? "---" : $0.title }.joined(separator: " | ") ?? ""))
+        let dialog = FileDialog(pid: getpid(), bundleID: "com.apple.TextEdit", appName: "TextEdit",
+                                element: AXUIElementCreateApplication(getpid()), kind: .save)
+        for (name, app) in [("TextEdit", dialog), ("menu bar", nil)] as [(String, FileDialog?)] {
+            let menu = FolderMenus.favoritesMenu(for: app, currentFolder: app == nil ? nil : "/Library")
+            // MenuIcon puts an icon before the title; U+FFFC is its place in the text.
+            lines.append("favorites menu \(name): " + menu.items.map { item in
+                item.isSeparatorItem ? "---" : (item.title + (item.submenu.map { " > [" + $0.items.map(\.title).joined(separator: ", ") + "]" } ?? ""))
+            }.joined(separator: " | "))
+        }
         return lines.joined(separator: "\n") + "\n"
     }
 

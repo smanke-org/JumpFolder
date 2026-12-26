@@ -24,7 +24,7 @@ Requires macOS 26 or later. Free.
 
 - **Buttons above the dialog.** They follow the dialog as it moves and resizes, and hide when it closes.
   - **Recent**: the folders this app's dialogs used, then every app's.
-  - **Favorites**: your favorite folders, plus Add to Favorites for the folder the dialog shows.
+  - **Favorites**: the app's own favorite folders, then the ones for all apps, and adding the dialog's folder to either list.
   - **Finder**: the folder of every open Finder window.
   - **Reveal**: show the dialog's folder in Finder.
 - **A bar below the dialog.** The dialog's folder path (click a folder in it to go up to it), then a few folders to jump to and a chevron for the rest. Choose Recently Used, Most Used or Favorites, and how many to show. Recently Used and Most Used are kept for each app, so Excel's folders differ from Word's.
@@ -33,6 +33,7 @@ Requires macOS 26 or later. Free.
 - **Shortcuts.** Give each list a keyboard shortcut; they work while a dialog is in front.
 - **No Go to Folder flash.** JumpFolder moves the dialog by opening folders in its own list, so no sheet pops up and closes.
 - **Works with your other apps.** `jumpfolder://` links for scripts and Shortcuts, buttons in ToolHUD, and its shortcuts listed in ShortcutsLens.
+- **A favorites button in Finder's toolbar.** Take a Finder window to a favorite or recent folder, or hold Option for a new window. Finder has its own favorites too. Turn it on in Settings › Folders.
 - **A command line for scripts and AI agents.** `jumpfolder` shows the dialog in front, takes it to a folder, and lists or changes recent folders, favorites and settings in the running app (`jumpfolder mcp` for MCP apps).
 - **Your jumps in HabitLens.** The HabitLens widget for iPhone and Mac can show how many folder jumps you make each day. Only the number goes to your iCloud, never which folders. Turn it off in Settings › General.
 - **Settings sync.** Favorites, per-app settings, shortcuts and options follow you to your other Macs through iCloud Drive. Recent folders stay on each Mac.

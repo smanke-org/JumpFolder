@@ -45,42 +45,54 @@ enum AgentCommands {
             AppSettings.shared.history.clear()
             return ["cleared": true, "count": count]
         },
-        AgentCommand(name: "favorites list", summary: "List the favorite folders in menu order. Returns `favorites` (index, path, name, exists).",
-                     example: "jumpfolder favorites list --json", readOnly: true) { _ in
-            ["favorites": AppSettings.shared.favorites.enumerated().map { index, favorite -> JSONObject in
+        AgentCommand(name: "favorites list", summary: "List the favorite folders in menu order: the All Apps list, or one app's own with --app. Returns `favorites` (index, path, name, exists) and `apps` (bundle id → how many favorites of its own).",
+                     params: [favoritesApp],
+                     example: "jumpfolder favorites list --app Finder --json", readOnly: true) { args in
+            let settings = AppSettings.shared
+            let app = try favoritesApp(args)
+            return ["app": app as Any? ?? NSNull(), "apps": settings.appFavorites.mapValues(\.count),
+                    "favorites": settings.favoriteList(app).enumerated().map { index, favorite -> JSONObject in
                 ["index": index + 1, "path": favorite.path, "name": favorite.displayName, "exists": FolderMenus.exists(favorite.path)]
             }]
         },
-        AgentCommand(name: "favorites add", summary: "Add a folder to the end of the favorites. Already there: nothing changes.",
+        AgentCommand(name: "favorites add", summary: "Add a folder to the end of the All Apps favorites, or of one app's own with --app. Already there: nothing changes.",
                      params: [.init(name: "path", kind: .path, required: true, positional: true, help: "the folder"),
-                              .init(name: "name", help: "a shorter name for the menu (default: the folder's own)")],
+                              .init(name: "name", help: "a shorter name for the menu (default: the folder's own)"), favoritesApp],
                      example: "jumpfolder favorites add ~/Projects --name Work --json") { args in
             let path = FolderPath.normalized(try args.required("path"))
             guard FolderMenus.exists(path) else { throw AgentError.notFound("no folder at \(path)") }
             let settings = AppSettings.shared
-            let added = Favorites.add(path, to: &settings.favorites)
-            if added, let name = args.string("name"), let index = settings.favorites.firstIndex(where: { $0.path == path }) {
-                settings.favorites[index].name = name
+            let app = try favoritesApp(args)
+            let added = settings.addFavorite(path, to: app)
+            var list = settings.favoriteList(app)
+            if added, let name = args.string("name"), let index = list.firstIndex(where: { $0.path == path }) {
+                list[index].name = name
+                settings.setFavoriteList(list, for: app)
             }
-            return ["path": path, "added": added, "total": settings.favorites.count]
+            DialogWatcher.shared.settingsChanged()
+            return ["path": path, "app": app as Any? ?? NSNull(), "added": added, "total": list.count]
         },
-        AgentCommand(name: "favorites remove", summary: "Remove a favorite folder (by path or 1-based index). Without --yes it only says which it would remove.",
-                     params: [.init(name: "favorite", required: true, positional: true, help: "the folder's path, or its index in `favorites list`")],
+        AgentCommand(name: "favorites remove", summary: "Remove a folder (by path or 1-based index) from the All Apps favorites, or from one app's own with --app. Without --yes it only says which it would remove.",
+                     params: [.init(name: "favorite", required: true, positional: true, help: "the folder's path, or its index in `favorites list`"), favoritesApp],
                      example: "jumpfolder favorites remove 2 --yes --json", destructive: true) { args in
             let settings = AppSettings.shared
+            let app = try favoritesApp(args)
+            var list = settings.favoriteList(app)
             let key = try args.required("favorite")
             let index: Int?
             if let number = Int(key) {
-                index = settings.favorites.indices.contains(number - 1) ? number - 1 : nil
+                index = list.indices.contains(number - 1) ? number - 1 : nil
             } else {
                 let path = FolderPath.normalized(key)
-                index = settings.favorites.firstIndex { $0.path == path }
+                index = list.firstIndex { $0.path == path }
             }
-            guard let index else { throw AgentError.notFound("no favorite \"\(key)\". See `jumpfolder favorites list`") }
-            let favorite = settings.favorites[index]
-            guard args.confirmed else { return ["wouldRemove": favorite.path, "removed": false] }
-            settings.favorites.remove(at: index)
-            return ["removed": true, "path": favorite.path]
+            guard let index else { throw AgentError.notFound("no favorite \"\(key)\" in that list. See `jumpfolder favorites list`") }
+            let favorite = list[index]
+            guard args.confirmed else { return ["wouldRemove": favorite.path, "app": app as Any? ?? NSNull(), "removed": false] }
+            list.remove(at: index)
+            settings.setFavoriteList(list, for: app)
+            DialogWatcher.shared.settingsChanged()
+            return ["removed": true, "app": app as Any? ?? NSNull(), "path": favorite.path]
         },
 
         // MARK: Settings
@@ -193,6 +205,24 @@ enum AgentCommands {
             return ["open": "settings", "pane": tab]
         },
     ]
+
+    private static let favoritesApp = AgentCommand.Param(name: "app", help: "an app's name or bundle id, for that app's own favorites (default: All Apps). Finder's show in its toolbar button")
+
+    /// The bundle id `--app` names: a bundle id, or the name of an app that is running, installed
+    /// in Applications or already known to JumpFolder.
+    @MainActor private static func favoritesApp(_ args: Args) throws -> String? {
+        guard let app = args.string("app") else { return nil }
+        let settings = AppSettings.shared
+        if NSWorkspace.shared.urlForApplication(withBundleIdentifier: app) != nil || settings.appFavorites[app] != nil { return app }
+        let known = [FinderButton.finderID] + Array(settings.appFavorites.keys) + Array(settings.history.lastByApp.keys)
+        let same = { (name: String) in name.compare(app, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
+        if let id = known.first(where: { same(AppLabel.name(for: $0)) }) { return id }
+        if let id = NSWorkspace.shared.runningApplications.first(where: { same($0.localizedName ?? "") })?.bundleIdentifier { return id }
+        for folder in ["/Applications", "/System/Applications", NSHomeDirectory() + "/Applications"] {
+            if let id = Bundle(path: "\(folder)/\(app).app")?.bundleIdentifier { return id }
+        }
+        throw AgentError.notFound("no app \"\(app)\". Give its name or bundle id")
+    }
 
     @MainActor
     private static func settingsJSON() -> JSONObject {

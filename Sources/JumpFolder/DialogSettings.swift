@@ -97,9 +97,7 @@ struct DialogSettings: View {
 
     /// Apps with a choice of their own, or left alone.
     private var listedApps: [String] {
-        Array(Set(settings.excludedApps).union(settings.appSources.keys)).sorted {
-            AppLabel.name(for: $0).localizedCaseInsensitiveCompare(AppLabel.name(for: $1)) == .orderedAscending
-        }
+        AppLabel.sorted(Set(settings.excludedApps).union(settings.appSources.keys))
     }
 
     private func choice(for bundleID: String) -> Binding<String> {
@@ -144,6 +142,11 @@ struct AppLabel: View {
     static func name(for bundleID: String) -> String {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return bundleID }
         return FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "")
+    }
+
+    /// Bundle ids in the order of the apps' names.
+    static func sorted(_ ids: some Sequence<String>) -> [String] {
+        ids.sorted { name(for: $0).localizedCaseInsensitiveCompare(name(for: $1)) == .orderedAscending }
     }
 
     var body: some View {

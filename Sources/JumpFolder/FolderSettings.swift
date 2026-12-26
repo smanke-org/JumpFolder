@@ -10,28 +10,46 @@ struct FolderSettings: View {
     var body: some View {
         Form {
             Section("Favorite Folders") {
-                if settings.favorites.isEmpty {
-                    Caption("No favorites yet. Add folders here, or choose Add to Favorites from the Favorites button above a dialog.")
+                HStack {
+                    Picker("Show favorites for", selection: $settings.editedFavoritesApp) {
+                        Text("All Apps").tag(String?.none)
+                        Divider()
+                        ForEach(apps, id: \.self) { Text(AppLabel.name(for: $0)).tag(String?.some($0)) }
+                    }
+                    Button("Other App…") { chooseApp() }
                 }
+                Caption(listNote)
                 List(selection: $selection) {
-                    ForEach($settings.favorites) { $favorite in
+                    ForEach(list) { $favorite in
                         FavoriteRow(favorite: $favorite)
                     }
-                    .onMove { settings.favorites.move(fromOffsets: $0, toOffset: $1) }
-                    .onDelete { settings.favorites.remove(atOffsets: $0) }
+                    .onMove { list.wrappedValue.move(fromOffsets: $0, toOffset: $1) }
+                    .onDelete { list.wrappedValue.remove(atOffsets: $0) }
                 }
                 .frame(minHeight: 120)
                 HStack {
                     Button("Add Folder…") { addFolders() }
                     Button("Remove") {
-                        settings.favorites.removeAll { $0.id == selection }
+                        list.wrappedValue.removeAll { $0.id == selection }
                         selection = nil
                     }
+                    .disabled(selection == nil)
+                    Menu("Move To") {
+                        if app != nil { Button("All Apps") { move(to: nil) } }
+                        ForEach(apps.filter { $0 != app }, id: \.self) { id in
+                            Button(AppLabel.name(for: id)) { move(to: id) }
+                        }
+                    }
+                    .fixedSize()
                     .disabled(selection == nil)
                     Spacer()
                 }
                 Caption("Drag to reorder. Favorites follow you to your other Macs when settings sync is on.")
             }
+            .onChange(of: settings.editedFavoritesApp) { selection = nil }
+            .onChange(of: settings.favorites) { DialogWatcher.shared.settingsChanged() }
+            .onChange(of: settings.appFavorites) { DialogWatcher.shared.settingsChanged() }
+            FinderButtonSection()
             Section("Recent Folders") {
                 Stepper(value: $settings.recentsLimit, in: FolderHistory.limitRange) {
                     Text("Remember \(settings.recentsLimit) folders")
@@ -49,6 +67,42 @@ struct FolderSettings: View {
         .formStyle(.grouped)
     }
 
+    private var app: String? { settings.editedFavoritesApp }
+
+    private var list: Binding<[Favorite]> {
+        let app = app
+        return Binding { settings.favoriteList(app) } set: { settings.setFavoriteList($0, for: app) }
+    }
+
+    /// Finder, apps with favorites of their own, apps whose dialogs were used, and the one chosen.
+    private var apps: [String] {
+        var ids = Set(settings.appFavorites.keys).union(settings.history.lastByApp.keys)
+        ids.insert(FinderButton.finderID)
+        if let app { ids.insert(app) }
+        return AppLabel.sorted(ids)
+    }
+
+    private var listNote: String {
+        guard let app else { return "Shown in every app's Open and Save dialogs, below the app's own favorites." }
+        if app == FinderButton.finderID { return "Shown first in the JumpFolder button in Finder's toolbar." }
+        return "Shown only in \(AppLabel.name(for: app))'s Open and Save dialogs, above All Apps."
+    }
+
+    private func move(to other: String?) {
+        guard let selection else { return }
+        settings.moveFavorite(selection, from: app, to: other)
+        self.selection = nil
+    }
+
+    private func chooseApp() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.prompt = "Choose"
+        guard panel.runModal() == .OK, let url = panel.url, let id = Bundle(url: url)?.bundleIdentifier else { return }
+        settings.editedFavoritesApp = id
+    }
+
     private func addFolders() {
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
@@ -56,7 +110,7 @@ struct FolderSettings: View {
         panel.allowsMultipleSelection = true
         panel.prompt = "Add to Favorites"
         guard panel.runModal() == .OK else { return }
-        for url in panel.urls { Favorites.add(url.path, to: &settings.favorites) }
+        for url in panel.urls { settings.addFavorite(url.path, to: app) }
     }
 }
 

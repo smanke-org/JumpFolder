@@ -148,7 +148,7 @@ final class EdgePanel {
         let watcher = DialogWatcher.shared
         switch button {
         case .recents: done(FolderMenus.recentsMenu(for: watcher.dialog))
-        case .favorites: done(FolderMenus.favoritesMenu(currentFolder: watcher.currentFolder))
+        case .favorites: done(FolderMenus.favoritesMenu(for: watcher.dialog, currentFolder: watcher.currentFolder))
         case .finderWindows: FolderMenus.finderWindowsMenu(done)
         case .reveal: break
         }

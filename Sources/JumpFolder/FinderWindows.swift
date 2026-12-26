@@ -79,6 +79,33 @@ enum FinderWindows {
         return (windows, nil)
     }
 
+    /// Takes Finder's front window to a folder, or opens a new window there (also when no
+    /// window is open, or JumpFolder may not control Finder).
+    @MainActor static func show(_ path: String, inNewWindow: Bool) {
+        let folder = path.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        let go = inNewWindow ? "make new Finder window to destination" : """
+            if (count of Finder windows) is 0 then
+                make new Finder window to destination
+            else
+                set target of Finder window 1 to destination
+            end if
+            """
+        let source = """
+            tell application "Finder"
+                set destination to (POSIX file "\(folder)") as alias
+                \(go)
+                activate
+            end tell
+            """
+        queue.async {
+            var error: NSDictionary?
+            NSAppleScript(source: source)?.executeAndReturnError(&error)
+            guard let error else { return }
+            Diagnostics.note("finder button: \(error[NSAppleScript.errorNumber] ?? 0) \(error[NSAppleScript.errorMessage] ?? "")")
+            NSWorkspace.shared.open(URL(fileURLWithPath: path, isDirectory: true))
+        }
+    }
+
     /// Asks once, so the Automation question comes up when the user is looking (Welcome).
     static func requestAccess() {
         queue.async { _ = listNow() }

@@ -9,6 +9,9 @@ let package = Package(
         // AppKit and Accessibility so it can be tested without a real dialog.
         .target(name: "JumpFolderKit"),
         .executableTarget(name: "JumpFolder", dependencies: ["JumpFolderKit"]),
+        // The button in Finder's toolbar: a Finder Sync extension, which build_app.sh puts in
+        // the app's PlugIns folder.
+        .executableTarget(name: "JumpFolderFinder", dependencies: ["JumpFolderKit"]),
         .testTarget(name: "JumpFolderKitTests", dependencies: ["JumpFolderKit"]),
     ]
 )

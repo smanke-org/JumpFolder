@@ -44,7 +44,7 @@ final class SettingsSync: ObservableObject {
         AppSettings.Key.xrayFullScreen, AppSettings.Key.xraySpaces, AppSettings.Key.xrayCovered,
         AppSettings.Key.controlStyle, AppSettings.Key.bottomBar, AppSettings.Key.bottomSource, AppSettings.Key.bottomCount,
         AppSettings.Key.breadcrumb, AppSettings.Key.appSources,
-        AppSettings.Key.favorites, AppSettings.Key.excludedApps, AppSettings.Key.recentsLimit,
+        AppSettings.Key.favorites, AppSettings.Key.appFavorites, AppSettings.Key.excludedApps, AppSettings.Key.recentsLimit,
         "confirmQuit", UpdatePolicy.key, UpdateInterval.valueKey, UpdateInterval.unitKey,
     ]
 
@@ -59,7 +59,7 @@ final class SettingsSync: ObservableObject {
         AppSettings.Key.controlStyle: ControlStyle.bars.rawValue, AppSettings.Key.bottomBar: true,
         AppSettings.Key.bottomSource: BarSource.recent.rawValue, AppSettings.Key.bottomCount: 4,
         AppSettings.Key.breadcrumb: true, AppSettings.Key.appSources: [String: String](),
-        AppSettings.Key.favorites: Data(), AppSettings.Key.excludedApps: [String](), AppSettings.Key.recentsLimit: FolderHistory.defaultLimit,
+        AppSettings.Key.favorites: Data(), AppSettings.Key.appFavorites: Data(), AppSettings.Key.excludedApps: [String](), AppSettings.Key.recentsLimit: FolderHistory.defaultLimit,
     ]
 
     private var localModified: Date? {

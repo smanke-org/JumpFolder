@@ -165,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// `jumpfolder://` URLs (from ToolHUD, Shortcuts or a script): `recents`, `favorites`,
     /// `finder-windows`, `reveal` (act on the dialog in front), `go?path=/some/folder` (takes
     /// the dialog there, or opens the folder in Finder with no dialog) and `settings`.
+    /// `finder-…` come from the button in Finder's toolbar (`FinderButton`).
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where url.scheme == "jumpfolder" {
             let action = url.host() ?? url.path().trimmingCharacters(in: CharacterSet(charactersIn: "/"))
@@ -173,6 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case "go":
                 let path = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "path" }?.value
                 if let path { FolderMenus.open(path) } else { Diagnostics.note("url: go without path") }
+            case "finder-go", "finder-add", "finder-edit": FinderButton.handle(action, url: url)
             case "settings": showSettings()
             default: Diagnostics.note("url: unknown action \(action)")
             }

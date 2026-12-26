@@ -76,6 +76,27 @@ import Testing
         #expect(FolderPath.cleanedTitle("\u{2068}TextEdit\u{2069} — iCloud") == "TextEdit — iCloud")
     }
 
+    @Test func favoriteInBothListsShowsOnceInTheApps() {
+        let own = [Favorite(path: "/b", name: "Mine")]
+        let all = [Favorite(path: "/a"), Favorite(path: "/b"), Favorite(path: "/c")]
+        let lists = Favorites.sections(own: own, all: all)
+        #expect(lists.own == own)
+        #expect(lists.all.map(\.path) == ["/a", "/c"])
+        #expect(Favorites.sections(own: [], all: all).all == all)
+    }
+
+    @Test func favoriteMovesBetweenLists() {
+        var from = [Favorite(path: "/a", name: "Work"), Favorite(path: "/b")]
+        var to = [Favorite(path: "/b", name: "Kept")]
+        Favorites.move("/a", from: &from, to: &to)
+        #expect(to.last == Favorite(path: "/a", name: "Work"))
+        Favorites.move("/b", from: &from, to: &to)
+        #expect(from.isEmpty)
+        #expect(to.map(\.displayName) == ["Kept", "Work"])
+        Favorites.move("/missing", from: &from, to: &to)
+        #expect(to.count == 2)
+    }
+
     @Test func favoritesAddOnce() {
         var list: [Favorite] = []
         #expect(Favorites.add("/a/", to: &list))

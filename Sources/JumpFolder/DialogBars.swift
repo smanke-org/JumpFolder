@@ -100,7 +100,7 @@ final class DialogBars {
         let show = { (menu: NSMenu) in menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -4), in: chip) }
         switch kind {
         case .recents: show(FolderMenus.recentsMenu(for: watcher.dialog))
-        case .favorites: show(FolderMenus.favoritesMenu(currentFolder: watcher.currentFolder))
+        case .favorites: show(FolderMenus.favoritesMenu(for: watcher.dialog, currentFolder: watcher.currentFolder))
         case .finderWindows: FolderMenus.finderWindowsMenu { show($0) }
         case .reveal: FolderMenus.reveal(watcher.currentFolder)
         }
@@ -125,7 +125,8 @@ final class DialogBars {
         case .recent: return others(settings.history.recent(for: app, count: count + 1, exists: FolderMenus.exists))
         case .mostUsed: return others(settings.history.mostUsed(for: app, count: count + 1, exists: FolderMenus.exists))
         case .favorites:
-            return settings.favorites.filter { $0.path != current && FolderMenus.exists($0.path) }
+            let lists = Favorites.sections(own: app.map { settings.favoriteList($0) } ?? [], all: settings.favorites)
+            return (lists.own + lists.all).filter { $0.path != current && FolderMenus.exists($0.path) }
                 .prefix(count).map { BarFolder(path: $0.path, name: $0.displayName) }
         }
     }

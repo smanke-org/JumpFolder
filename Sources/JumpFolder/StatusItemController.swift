@@ -59,7 +59,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         recents.submenu = FolderMenus.recentsMenu(for: nil)
         let favorites = menu.addItem(withTitle: "Favorite Folders", action: nil, target: nil)
         favorites.showIcon("star")
-        favorites.submenu = FolderMenus.favoritesMenu(currentFolder: nil)
+        favorites.submenu = FolderMenus.favoritesMenu(for: nil, currentFolder: nil)
 
         menu.addItem(.separator())
         let click = menu.addItem(withTitle: "Click Finder Windows to Jump", action: #selector(toggleClickThrough), target: self)

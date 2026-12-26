@@ -19,6 +19,10 @@ Menu bar helper for other apps' Open and Save dialogs: click a Finder window beh
 - Measure the sheet with `CGWindowListCopyWindowInfo` polling for new 460x345 windows of the host app, not by eye.
 - Finder windows expose no folder through AX (`AXDocument` is nil): `FinderWindows` asks Finder over Apple Events and matches by bounds (AppleScript bounds are top-left, same as AX).
 
+## Favorites and the Finder button
+- `AppSettings.favorites` is All Apps; `appFavorites` is bundle id → list (`com.apple.finder` for the toolbar button). Menus and the bar merge them with `Favorites.sections`.
+- The toolbar button is a sandboxed Finder Sync extension (`Sources/JumpFolderFinder`, assembled and signed by `build_app.sh`). It reads the app's preferences through a read-only shared-preference exception (keys `favorites`, `appFavorites`, `folderHistory`) and sends choices as `jumpfolder://finder-go|finder-add|finder-edit` to `FinderButton`. Finder copies only titles, images and tags from its menu, so actions are looked up by tag.
+
 ## Build and test
 - Unit tests: `swift test`
 - Snapshots without touching the real app: `JUMPFOLDER_DATA_DIR=<scratch>/data JUMPFOLDER_SNAPSHOT=<scratch>/snaps "$(swift build --show-bin-path)/JumpFolder"` (debug build; `JUMPFOLDER_SNAPSHOT_PAGES=settings-dialogs,edge,…`).

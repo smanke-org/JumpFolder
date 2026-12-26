@@ -86,7 +86,7 @@ enum Help {
             .heading("Above the dialog"),
             .keys([
                 ("Recent", "Folders this app's dialogs used, then every app's"),
-                ("Favorites", "Your favorite folders, plus Add to Favorites for the dialog's folder"),
+                ("Favorites", "This app's own favorites, then the All Apps ones, plus adding the dialog's folder to either"),
                 ("Finder", "The folder of every open Finder window"),
                 ("Reveal", "Show the dialog's folder in Finder"),
             ]),
@@ -97,7 +97,14 @@ enum Help {
 
         HelpTopic(id: "folders", title: "Recent and Favorite Folders", symbol: "star", blocks: [
             .text("A folder becomes recent when a dialog closes in it, or when JumpFolder takes a dialog there. Each app's last folder is listed first in that app's dialogs. Settings › Folders sets how many to remember and clears them. Recent folders stay on this Mac."),
-            .text("Favorites are folders you keep at hand. Add them in Settings › Folders or with Add to Favorites in the Favorites button above a dialog. Give one a shorter name, drag to reorder, or remove it. With settings sync on, favorites follow you to your other Macs."),
+            .text("Favorites are folders you keep at hand. All Apps favorites show in every app's Open and Save dialogs. Each app can also have favorites of its own, which show first and only in that app's dialogs. A folder in both lists shows once, with the app's own."),
+            .text("Add the dialog's folder to either list from the Favorites button above a dialog. In Settings › Folders, choose All Apps or an app, then add folders, give one a shorter name, drag to reorder, remove it, or move it to another list. With settings sync on, favorites follow you to your other Macs."),
+        ]),
+
+        HelpTopic(id: "finder-button", title: "Finder Toolbar Button", symbol: "macwindow", blocks: [
+            .text("JumpFolder can put a star in Finder's toolbar. Its menu has Finder's own favorites, your All Apps favorites and recent folders. Choose one to take that Finder window there, or hold Option to open a new window."),
+            .text("To turn it on, click Turn On in Settings › Folders and turn on JumpFolder under Finder extensions in System Settings. If the star doesn't show, choose View › Customize Toolbar in Finder and drag JumpFolder into the toolbar."),
+            .text("The menu can also add the window's folder to your Finder favorites or All Apps favorites. If JumpFolder isn't running, choosing something in the menu starts it."),
         ]),
 
         HelpTopic(id: "shortcuts", title: "Shortcuts", symbol: "keyboard", blocks: [
@@ -126,7 +133,8 @@ enum Help {
                 ("jumpfolder help", "List every command and its options"),
                 ("jumpfolder status", "Whether access is on and which dialog is in front"),
                 ("jumpfolder go ~/Documents", "Take the dialog in front to a folder"),
-                ("jumpfolder favorites add ~/Projects", "Add a favorite folder"),
+                ("jumpfolder favorites add ~/Projects", "Add an All Apps favorite"),
+                ("jumpfolder favorites add ~/Projects --app Finder", "Add a favorite for one app"),
                 ("jumpfolder mcp", "Offer the same commands to MCP apps, such as Claude Desktop"),
             ]),
             .text("To type jumpfolder in Terminal, link it once: ln -s /Applications/JumpFolder.app/Contents/MacOS/JumpFolder ~/.local/bin/jumpfolder (with ~/.local/bin on your PATH)."),
