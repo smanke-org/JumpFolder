@@ -18,6 +18,7 @@ Menu bar helper for other apps' Open and Save dialogs: click a Finder window beh
 - Sidebar starts (`SidebarPlaces`): sidebar rows carry only a name (cell has AXOpen, no URL); names map to Finder sidebar favorites (LSSharedFileList display names) and cloud drives (`~/Library/CloudStorage/OneDrive-Personal` shows as "OneDrive"). Routes through hidden folders (~/Library) are dropped, so cloud folders go via the sidebar instead of the sheet.
 - Measure the sheet with `CGWindowListCopyWindowInfo` polling for new 460x345 windows of the host app, not by eye.
 - Finder windows expose no folder through AX (`AXDocument` is nil): `FinderWindows` asks Finder over Apple Events and matches by bounds (AppleScript bounds are top-left, same as AX).
+- JumpFolder's own Open dialogs go through `OwnPanel.choose`, never `runModal()` (a modal session blocks clicks on the bars). `DialogWatcher` looks at JumpFolder's own process only while one is up.
 
 ## Favorites and the Finder button
 - `AppSettings.favorites` is All Apps; `appFavorites` is bundle id → list (`com.apple.finder` for the toolbar button). Menus and the bar merge them with `Favorites.sections`.
@@ -28,5 +29,6 @@ Menu bar helper for other apps' Open and Save dialogs: click a Finder window beh
 - Snapshots without touching the real app: `JUMPFOLDER_DATA_DIR=<scratch>/data JUMPFOLDER_SNAPSHOT=<scratch>/snaps "$(swift build --show-bin-path)/JumpFolder"` (debug build; `JUMPFOLDER_SNAPSHOT_PAGES=settings-dialogs,edge,…`).
 - Signed app: `./build_app.sh` (Developer ID; keeps the Accessibility grant across rebuilds). Install: `./install.sh`.
 - Debug hook (installed app launched with `open --env JUMPFOLDER_DEBUG=1 /Applications/JumpFolder.app`): post distributed notification `com.smanke.JumpFolder.debug` with object `dump:dialog`, `dump:edge`, `dump:finder`, `dump:menu`, `go:<path>`, `click:<x>,<y>`, `show:<Tab>`, `help:<topic>`; results in `~/Library/Logs/JumpFolder.log`.
+- Beside the installed app: a Developer ID signed debug build opened with `APP_STORE=<scratch>/store JUMPFOLDER_DEBUG=1 JUMPFOLDER_DEBUG_WATCH=1` watches dialogs with its own settings and log (`<scratch>/store/JumpFolder.log`); `show:Folders` then `press:Add Folder…` opens its own dialog.
 - Never capture the live screen; capture only your own test windows (`screencapture -x -o -l <CGWindowID>`). Only send keys or clicks after confirming the test app is frontmost.
 - Drive the app with `jumpfolder` (the app binary; `jumpfolder help`). Commands live in `Sources/JumpFolder/Agent/AgentCommands.swift`.

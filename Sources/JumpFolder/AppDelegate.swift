@@ -36,6 +36,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 HotKeyCenter.shared.apply()
                 startShortcutsLensReport()
             }
+            // Dialog watching and the folder bars (with JUMPFOLDER_DEBUG=1 for the commands), to
+            // try them beside the installed app. Needs a Developer ID signed copy for access.
+            if ProcessInfo.processInfo.environment["JUMPFOLDER_DEBUG_WATCH"] == "1" {
+                listenForDebugCommands()
+                EdgePanel.shared.start()
+                DialogWatcher.shared.start()
+            }
             return
         }
         #endif
@@ -200,7 +207,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// permission-holding build; results go to ~/Library/Logs/JumpFolder.log. Commands:
     /// `dump:menu`, `dump:dialog` (the frontmost app's windows as Accessibility shows them),
     /// `dump:edge`, `dump:finder`, `go:<path>`, `click:<x>,<y>` (as if that point of a Finder
-    /// window were clicked), `show:settings|help|about|<tab>`, `help:<topic>`, `sync:on|off`.
+    /// window were clicked), `show:settings|help|about|<tab>`, `help:<topic>`, `sync:on|off`,
+    /// `press:<title>` (a button in JumpFolder's own windows).
     private func listenForDebugCommands() {
         guard Diagnostics.isEnabled else { return }
         DistributedNotificationCenter.default().addObserver(
@@ -236,6 +244,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case ("show", "help"): HelpWindow.shared.show()
         case ("show", "about"): AppInfo.showAbout()
         case ("help", let topic): HelpWindow.shared.show(topic: topic)
+        case ("press", let title):
+            let own = AX.app(ProcessInfo.processInfo.processIdentifier)
+            let button = AX.first(below: own, maxDepth: 30, budget: 3000) {
+                AX.role($0) == kAXButtonRole && [AX.string($0, kAXTitleAttribute), AX.string($0, kAXDescriptionAttribute)].contains(title)
+            }
+            Diagnostics.note("debug: press \(title) \(button.map { AX.perform($0, kAXPressAction) } ?? false)")
         case ("show", let tab): SettingsWindow.shared.show(tab: tab)
         case ("sync", "on"): SettingsSync.shared.isEnabled = true
         case ("sync", "off"): SettingsSync.shared.isEnabled = false

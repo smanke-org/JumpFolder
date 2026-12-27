@@ -133,7 +133,7 @@ final class DialogWatcher {
     /// holding the focused element (a Save sheet on a document window).
     private func rescan() {
         guard AX.isTrusted, let app = NSWorkspace.shared.frontmostApplication,
-              app.processIdentifier != ProcessInfo.processInfo.processIdentifier,
+              app.processIdentifier != ProcessInfo.processInfo.processIdentifier || OwnPanel.isOpen,
               !AppSettings.shared.isExcluded(app.bundleIdentifier) else {
             setDialog(nil)
             return

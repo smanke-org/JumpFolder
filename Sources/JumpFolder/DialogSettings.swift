@@ -121,15 +121,16 @@ struct DialogSettings: View {
     }
 
     private func addApp() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.application]
-        panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.allowsMultipleSelection = true
-        panel.prompt = "Add"
-        guard panel.runModal() == .OK else { return }
-        for url in panel.urls {
-            if let id = Bundle(url: url)?.bundleIdentifier, settings.appSources[id] == nil, !settings.excludedApps.contains(id) {
-                settings.appSources[id] = "default"
+        OwnPanel.choose { panel in
+            panel.allowedContentTypes = [.application]
+            panel.directoryURL = URL(fileURLWithPath: "/Applications")
+            panel.allowsMultipleSelection = true
+            panel.prompt = "Add"
+        } then: { urls in
+            for url in urls {
+                if let id = Bundle(url: url)?.bundleIdentifier, settings.appSources[id] == nil, !settings.excludedApps.contains(id) {
+                    settings.appSources[id] = "default"
+                }
             }
         }
     }

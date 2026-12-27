@@ -95,22 +95,27 @@ struct FolderSettings: View {
     }
 
     private func chooseApp() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.application]
-        panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.prompt = "Choose"
-        guard panel.runModal() == .OK, let url = panel.url, let id = Bundle(url: url)?.bundleIdentifier else { return }
-        settings.editedFavoritesApp = id
+        OwnPanel.choose { panel in
+            panel.allowedContentTypes = [.application]
+            panel.directoryURL = URL(fileURLWithPath: "/Applications")
+            panel.prompt = "Choose"
+        } then: { urls in
+            guard let url = urls.first, let id = Bundle(url: url)?.bundleIdentifier else { return }
+            settings.editedFavoritesApp = id
+        }
     }
 
     private func addFolders() {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = true
-        panel.prompt = "Add to Favorites"
-        guard panel.runModal() == .OK else { return }
-        for url in panel.urls { settings.addFavorite(url.path, to: app) }
+        // The list showing now, even if another is picked while the dialog is up.
+        let app = app
+        OwnPanel.choose { panel in
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.allowsMultipleSelection = true
+            panel.prompt = "Add to Favorites"
+        } then: { urls in
+            for url in urls { settings.addFavorite(url.path, to: app) }
+        }
     }
 }
 
